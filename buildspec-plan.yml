@@ -3,47 +3,71 @@ version: 0.2
 
 env:
   variables:
-    TF_VERSION: "1.9.8"
+    TF_VERSION: "1.17.3"
     TF_WORKING_DIR: "s3"
 
 phases:
   install:
     commands:
-      - "apt-get update -y"
-      - "apt-get install -y unzip curl jq"
-      - "curl -fsSLo /tmp/terraform.zip https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_linux_amd64.zip"
-      - "unzip -o /tmp/terraform.zip -d /tmp/terraform"
-      - "install /tmp/terraform/terraform /usr/local/bin/terraform"
-      - "terraform --version"
+      - apt-get update -y
+      - apt-get install -y unzip curl jq
+      - |
+        set -e
+
+        ARCH=$(uname -m)
+
+        if [ "$ARCH" = "x86_64" ]; then
+          TF_ARCH="amd64"
+        elif [ "$ARCH" = "aarch64" ]; then
+          TF_ARCH="arm64"
+        else
+          echo "Unsupported architecture: $ARCH"
+          exit 1
+        fi
+
+        echo "Installing Terraform ${TF_VERSION} for ${TF_ARCH}"
+
+        curl -fsSLo /tmp/terraform.zip \
+          "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
+
+        unzip -o /tmp/terraform.zip -d /tmp/terraform
+        install /tmp/terraform/terraform /usr/local/bin/terraform
+
+        terraform --version
 
   pre_build:
     commands:
-      - "echo Starting Terraform Plan"
-      - "echo Source version ${CODEBUILD_SOURCE_VERSION}"
-      - "echo Commit ${CODEBUILD_RESOLVED_SOURCE_VERSION}"
-      - "cd ${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+      - echo "Starting Terraform Plan"
+      - echo "Source version ${CODEBUILD_SOURCE_VERSION}"
+      - echo "Commit ${CODEBUILD_RESOLVED_SOURCE_VERSION}"
+      - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
 
   build:
     commands:
-      - "cd ${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
-      - "terraform init -input=false"
-      - "terraform fmt -check -recursive"
-      - "terraform validate"
-      - "terraform plan -input=false -out=tfplan"
-      - "terraform show -json tfplan > tfplan.json"
-      - "terraform show -no-color tfplan > plan.txt"
-      - "jq -n --arg branch main --arg commit ${CODEBUILD_RESOLVED_SOURCE_VERSION} '{source_branch: $branch, commit_id: $commit}' > build-metadata.json"
+      - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+      - terraform init -input=false
+      - terraform fmt -check -recursive
+      - terraform validate
+      - terraform plan -input=false -out=tfplan
+      - terraform show -json tfplan > tfplan.json
+      - terraform show -no-color tfplan > plan.txt
+      - |
+        jq -n \
+          --arg branch "main" \
+          --arg commit "${CODEBUILD_RESOLVED_SOURCE_VERSION}" \
+          '{
+            source_branch: $branch,
+            commit_id: $commit
+          }' > build-metadata.json
 
 artifacts:
   base-directory: s3
   files:
-    - "tfplan"
-    - "tfplan.json"
-    - "plan.txt"
-    - "build-metadata.json"
+    - tfplan
+    - tfplan.json
+    - plan.txt
+    - build-metadata.json
     - "*.tf"
     - "*.tfvars"
     - ".terraform.lock.hcl"
   discard-paths: no
-
-
