@@ -1,15 +1,17 @@
+
 version: 0.2
+
 env:
   variables:
     TF_VERSION: "1.9.8"
     TF_WORKING_DIR: "s3"
+
 phases:
   install:
     commands:
       - echo "Installing required packages..."
       - apt-get update -y
       - apt-get install -y unzip jq curl
-      - echo "Installing Terraform..."
       - |
         ARCH=$(uname -m)
         if [ "$ARCH" = "x86_64" ]; then
@@ -20,33 +22,27 @@ phases:
           echo "Unsupported architecture: $ARCH"
           exit 1
         fi
-        curl -fsSLo /tmp/terraform.zip \
-          "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
+        curl -fsSLo /tmp/terraform.zip "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
         unzip -o /tmp/terraform.zip -d /tmp/terraform
         install /tmp/terraform/terraform /usr/local/bin/terraform
       - terraform --version
+
   pre_build:
     commands:
-      - echo "Starting Terraform validation and planning..."
-      - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+      - echo "Starting Terraform Plan..."
       - echo "Source version: ${CODEBUILD_SOURCE_VERSION}"
-      - echo "Resolved commit: ${CODEBUILD_RESOLVED_SOURCE_VERSION}"
+      - echo "Commit: ${CODEBUILD_RESOLVED_SOURCE_VERSION}"
+      - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+
   build:
     commands:
       - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
-      - echo "Running Terraform Init..."
       - terraform init -input=false
-      - echo "Running Terraform Format Check..."
       - terraform fmt -check -recursive
-      - echo "Running Terraform Validate..."
       - terraform validate
-      - echo "Generating Terraform Plan..."
       - terraform plan -input=false -out=tfplan
-      - echo "Generating JSON plan..."
       - terraform show -json tfplan > tfplan.json
-      - echo "Generating readable plan..."
       - terraform show -no-color tfplan > plan.txt
-      - echo "Generating plan summary..."
       - |
         jq '{
           create: ([.resource_changes[]?.change.actions[]? | select(. == "create")] | length),
@@ -60,7 +56,6 @@ phases:
             }
           ]
         }' tfplan.json > plan-summary.json
-      - echo "Generating build metadata..."
       - |
         jq -n \
           --arg source_version "$CODEBUILD_SOURCE_VERSION" \
@@ -73,14 +68,17 @@ phases:
             commit_id: $commit,
             environment: $environment
           }' > build-metadata.json
-      - echo "Terraform plan completed successfully."
+
 artifacts:
   base-directory: s3
   files:
-    - tfplan
-    - tfplan.json
-    - plan.txt
-    - plan-summary.json
-    - build-metadata.json
+    - "*.tf"
+    - "*.tfvars"
+    - ".terraform.lock.hcl"
+    - "tfplan"
+    - "tfplan.json"
+    - "plan.txt"
+    - "plan-summary.json"
+    - "build-metadata.json"
   discard-paths: no
- 
+
