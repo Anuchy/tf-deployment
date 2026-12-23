@@ -1,8 +1,11 @@
+
 version: 0.2
+
 env:
   variables:
     TF_VERSION: "1.9.8"
     TF_WORKING_DIR: "s3"
+
 phases:
   install:
     commands:
@@ -25,25 +28,28 @@ phases:
         unzip -o /tmp/terraform.zip -d /tmp/terraform
         install /tmp/terraform/terraform /usr/local/bin/terraform
       - terraform --version
+
   pre_build:
     commands:
       - echo "Preparing approved Terraform plan..."
-      - echo "Primary source: ${CODEBUILD_SRC_DIR}"
       - echo "Available source directories:"
       - env | grep '^CODEBUILD_SRC_DIR' || true
       - |
-        PLAN_SOURCE="${CODEBUILD_SRC_DIR_PlanOutput:-}"
+        PLAN_SOURCE="${CODEBUILD_SRC_DIR_TerraformPlanArtifact:-}"
+
         if [ -z "$PLAN_SOURCE" ] || [ ! -d "$PLAN_SOURCE" ]; then
-          echo "PlanOutput source directory not found using expected identifier."
+          echo "TerraformPlanArtifact source directory not found."
           exit 1
         fi
-        PLAN_FILE=$(find "$PLAN_SOURCE" -type f -name tfplan -print -quit)
-        if [ -z "$PLAN_FILE" ]; then
-          echo "Saved tfplan not found in PlanOutput."
+
+        if [ ! -f "$PLAN_SOURCE/tfplan" ]; then
+          echo "Saved tfplan not found."
           exit 1
         fi
+
         mkdir -p "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
-        cp "$PLAN_FILE" "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}/tfplan"
+        cp -a "$PLAN_SOURCE/." "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}/"
+
   build:
     commands:
       - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
@@ -52,4 +58,5 @@ phases:
       - echo "Applying the approved Terraform plan..."
       - terraform apply -input=false -auto-approve tfplan
       - echo "Terraform deployment completed successfully."
+
  
