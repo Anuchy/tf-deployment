@@ -1,0 +1,55 @@
+version: 0.2
+env:
+  variables:
+    TF_VERSION: "1.9.8"
+    TF_WORKING_DIR: "s3"
+phases:
+  install:
+    commands:
+      - echo "Installing required packages..."
+      - apt-get update -y
+      - apt-get install -y unzip curl
+      - echo "Installing Terraform..."
+      - |
+        ARCH=$(uname -m)
+        if [ "$ARCH" = "x86_64" ]; then
+          TF_ARCH="amd64"
+        elif [ "$ARCH" = "aarch64" ]; then
+          TF_ARCH="arm64"
+        else
+          echo "Unsupported architecture: $ARCH"
+          exit 1
+        fi
+        curl -fsSLo /tmp/terraform.zip \
+          "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
+        unzip -o /tmp/terraform.zip -d /tmp/terraform
+        install /tmp/terraform/terraform /usr/local/bin/terraform
+      - terraform --version
+  pre_build:
+    commands:
+      - echo "Preparing approved Terraform plan..."
+      - echo "Primary source: ${CODEBUILD_SRC_DIR}"
+      - echo "Available source directories:"
+      - env | grep '^CODEBUILD_SRC_DIR' || true
+      - |
+        PLAN_SOURCE="${CODEBUILD_SRC_DIR_PlanOutput:-}"
+        if [ -z "$PLAN_SOURCE" ] || [ ! -d "$PLAN_SOURCE" ]; then
+          echo "PlanOutput source directory not found using expected identifier."
+          exit 1
+        fi
+        PLAN_FILE=$(find "$PLAN_SOURCE" -type f -name tfplan -print -quit)
+        if [ -z "$PLAN_FILE" ]; then
+          echo "Saved tfplan not found in PlanOutput."
+          exit 1
+        fi
+        mkdir -p "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+        cp "$PLAN_FILE" "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}/tfplan"
+  build:
+    commands:
+      - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+      - echo "Initializing Terraform backend..."
+      - terraform init -input=false
+      - echo "Applying the approved Terraform plan..."
+      - terraform apply -input=false -auto-approve tfplan
+      - echo "Terraform deployment completed successfully."
+ 
