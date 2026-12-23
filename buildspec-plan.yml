@@ -1,10 +1,10 @@
-
 version: 0.2
 
 env:
   variables:
     TF_VERSION: "1.17.3"
     TF_WORKING_DIR: "s3"
+    AWS_REGION: "ap-southeast-1"
 
 phases:
   install:
@@ -40,7 +40,7 @@ phases:
       - echo "Starting Terraform Plan"
       - echo "Source version ${CODEBUILD_SOURCE_VERSION}"
       - echo "Commit ${CODEBUILD_RESOLVED_SOURCE_VERSION}"
-      - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+      - aws sts get-caller-identity
 
   build:
     commands:
@@ -55,10 +55,7 @@ phases:
         jq -n \
           --arg branch "main" \
           --arg commit "${CODEBUILD_RESOLVED_SOURCE_VERSION}" \
-          '{
-            source_branch: $branch,
-            commit_id: $commit
-          }' > build-metadata.json
+          '{source_branch: $branch, commit_id: $commit}' > build-metadata.json
 
 artifacts:
   base-directory: s3
@@ -67,7 +64,7 @@ artifacts:
     - tfplan.json
     - plan.txt
     - build-metadata.json
-    - "*.tf"
-    - "*.tfvars"
+    - "**/*.tf"
+    - "**/*.tfvars"
     - ".terraform.lock.hcl"
   discard-paths: no
