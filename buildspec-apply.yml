@@ -10,7 +10,7 @@ phases:
   install:
     commands:
       - apt-get update -y
-      - apt-get install -y unzip curl
+      - apt-get install -y unzip curl jq
       - |
         set -e
 
@@ -38,9 +38,7 @@ phases:
   pre_build:
     commands:
       - echo "Preparing approved Terraform plan..."
-      - echo "Available source directories:"
       - env | grep '^CODEBUILD_SRC_DIR' || true
-
       - |
         set -e
 
@@ -57,34 +55,23 @@ phases:
         fi
 
         mkdir -p "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
-
-        cp -a "$PLAN_SOURCE/." \
-          "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}/"
+        cp -a "$PLAN_SOURCE/." "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}/"
 
         echo "Approved Terraform plan copied successfully."
-
       - echo "Checking AWS identity..."
       - aws sts get-caller-identity
-
-      - echo "Checking AWS region..."
-      - aws configure get region || true
-      - echo "Configured deployment region: ${AWS_REGION}"
-
-      - echo "Checking S3 API connectivity..."
-      - aws s3api list-buckets --region "${AWS_REGION}" --query "Buckets[].Name" --output text
-
+      - echo "Deployment region is ${AWS_REGION}"
       - echo "AWS pre-deployment checks completed."
 
   build:
     commands:
       - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
-
-      - echo "Checking Terraform version..."
       - terraform --version
-
       - echo "Initializing Terraform backend..."
       - terraform init -input=false
-
+      - echo "Applying the approved Terraform plan..."
+      - terraform apply -input=false tfplan
+      - echo "Terraform deployment completed successfully."
       - echo "Applying the approved Terraform plan..."
       - terraform apply -input=false -auto-approve tfplan
 
