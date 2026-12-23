@@ -1,5 +1,5 @@
 # DEFAULT PROVIDER REGION
-aws_region = "ap-southeast-2"
+aws_region = "ap-southeast-1"
 
 ###################################################################################################
 # S3 BUCKETS - naya bucket / naya region add karna ho to bas ek aur block add karo.
