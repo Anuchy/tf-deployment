@@ -9,12 +9,13 @@ env:
 phases:
   install:
     commands:
-      - echo "Installing required packages..."
       - apt-get update -y
       - apt-get install -y unzip curl
-      - echo "Installing Terraform..."
       - |
+        set -e
+
         ARCH=$(uname -m)
+
         if [ "$ARCH" = "x86_64" ]; then
           TF_ARCH="amd64"
         elif [ "$ARCH" = "aarch64" ]; then
@@ -23,11 +24,16 @@ phases:
           echo "Unsupported architecture: $ARCH"
           exit 1
         fi
+
+        echo "Installing Terraform ${TF_VERSION} for ${TF_ARCH}"
+
         curl -fsSLo /tmp/terraform.zip \
           "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
+
         unzip -o /tmp/terraform.zip -d /tmp/terraform
         install /tmp/terraform/terraform /usr/local/bin/terraform
-      - terraform --version
+
+        terraform --version
 
   pre_build:
     commands:
@@ -35,28 +41,34 @@ phases:
       - echo "Available source directories:"
       - env | grep '^CODEBUILD_SRC_DIR' || true
       - |
-        PLAN_SOURCE="${CODEBUILD_SRC_DIR_TerraformPlanArtifact:-}"
+        set -e
+
+        PLAN_SOURCE="${CODEBUILD_SRC_DIR_PlanOutput:-}"
 
         if [ -z "$PLAN_SOURCE" ] || [ ! -d "$PLAN_SOURCE" ]; then
-          echo "TerraformPlanArtifact source directory not found."
+          echo "PlanOutput source directory not found."
           exit 1
         fi
 
         if [ ! -f "$PLAN_SOURCE/tfplan" ]; then
-          echo "Saved tfplan not found."
+          echo "Saved tfplan not found in PlanOutput."
           exit 1
         fi
 
         mkdir -p "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
-        cp -a "$PLAN_SOURCE/." "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}/"
+
+        cp -a "$PLAN_SOURCE/." \
+          "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}/"
+
+        echo "Approved Terraform plan copied successfully."
 
   build:
     commands:
       - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+      - echo "Checking Terraform version..."
+      - terraform --version
       - echo "Initializing Terraform backend..."
       - terraform init -input=false
       - echo "Applying the approved Terraform plan..."
       - terraform apply -input=false -auto-approve tfplan
       - echo "Terraform deployment completed successfully."
-
- 
