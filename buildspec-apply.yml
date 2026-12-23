@@ -1,10 +1,11 @@
-
+```yaml
 version: 0.2
 
 env:
   variables:
     TF_VERSION: "1.17.3"
     TF_WORKING_DIR: "s3"
+    AWS_REGION: "ap-southeast-1"
 
 phases:
   install:
@@ -40,18 +41,19 @@ phases:
       - echo "Preparing approved Terraform plan..."
       - echo "Available source directories:"
       - env | grep '^CODEBUILD_SRC_DIR' || true
+
       - |
         set -e
 
         PLAN_SOURCE="${CODEBUILD_SRC_DIR_PlanOutput:-}"
 
         if [ -z "$PLAN_SOURCE" ] || [ ! -d "$PLAN_SOURCE" ]; then
-          echo "PlanOutput source directory not found."
+          echo "ERROR: PlanOutput source directory not found."
           exit 1
         fi
 
         if [ ! -f "$PLAN_SOURCE/tfplan" ]; then
-          echo "Saved tfplan not found in PlanOutput."
+          echo "ERROR: Saved tfplan not found in PlanOutput."
           exit 1
         fi
 
@@ -62,13 +64,29 @@ phases:
 
         echo "Approved Terraform plan copied successfully."
 
+      - echo "Checking AWS identity..."
+      - aws sts get-caller-identity
+
+      - echo "Checking AWS region..."
+      - aws configure get region || true
+      - echo "Configured deployment region: ${AWS_REGION}"
+
+      - echo "Checking S3 API connectivity..."
+      - aws s3api list-buckets --region "${AWS_REGION}" --query "Buckets[].Name" --output text
+
+      - echo "AWS pre-deployment checks completed."
+
   build:
     commands:
       - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+
       - echo "Checking Terraform version..."
       - terraform --version
+
       - echo "Initializing Terraform backend..."
       - terraform init -input=false
+
       - echo "Applying the approved Terraform plan..."
       - terraform apply -input=false -auto-approve tfplan
+
       - echo "Terraform deployment completed successfully."
