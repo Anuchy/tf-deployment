@@ -9,29 +9,18 @@ env:
 phases:
   install:
     commands:
-      - echo "Installing required packages..."
       - apt-get update -y
       - apt-get install -y unzip jq curl
-      - |
-        ARCH=$(uname -m)
-        if [ "$ARCH" = "x86_64" ]; then
-          TF_ARCH="amd64"
-        elif [ "$ARCH" = "aarch64" ]; then
-          TF_ARCH="arm64"
-        else
-          echo "Unsupported architecture: $ARCH"
-          exit 1
-        fi
-        curl -fsSLo /tmp/terraform.zip "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
-        unzip -o /tmp/terraform.zip -d /tmp/terraform
-        install /tmp/terraform/terraform /usr/local/bin/terraform
+      - curl -fsSLo /tmp/terraform.zip https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip
+      - unzip -o /tmp/terraform.zip -d /tmp/terraform
+      - install /tmp/terraform/terraform /usr/local/bin/terraform
       - terraform --version
 
   pre_build:
     commands:
-      - echo "Starting Terraform Plan..."
-      - echo "Source version: ${CODEBUILD_SOURCE_VERSION}"
-      - echo "Commit: ${CODEBUILD_RESOLVED_SOURCE_VERSION}"
+      - echo "Starting Terraform Plan"
+      - echo "Source version ${CODEBUILD_SOURCE_VERSION}"
+      - echo "Commit ${CODEBUILD_RESOLVED_SOURCE_VERSION}"
       - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
 
   build:
@@ -43,31 +32,8 @@ phases:
       - terraform plan -input=false -out=tfplan
       - terraform show -json tfplan > tfplan.json
       - terraform show -no-color tfplan > plan.txt
-      - |
-        jq '{
-          create: ([.resource_changes[]?.change.actions[]? | select(. == "create")] | length),
-          update: ([.resource_changes[]?.change.actions[]? | select(. == "update")] | length),
-          delete: ([.resource_changes[]?.change.actions[]? | select(. == "delete")] | length),
-          resources: [
-            .resource_changes[]? |
-            {
-              address: .address,
-              actions: .change.actions
-            }
-          ]
-        }' tfplan.json > plan-summary.json
-      - |
-        jq -n \
-          --arg source_version "$CODEBUILD_SOURCE_VERSION" \
-          --arg commit "$CODEBUILD_RESOLVED_SOURCE_VERSION" \
-          --arg branch "${SOURCE_BRANCH:-unknown}" \
-          --arg environment "${DEPLOY_ENV:-dev}" \
-          '{
-            source_branch: $branch,
-            source_version: $source_version,
-            commit_id: $commit,
-            environment: $environment
-          }' > build-metadata.json
+      - jq '{create: ([.resource_changes[]?.change.actions[]? | select(. == "create")] | length), update: ([.resource_changes[]?.change.actions[]? | select(. == "update")] | length), delete: ([.resource_changes[]?.change.actions[]? | select(. == "delete")] | length), resources: [.resource_changes[]? | {address: .address, actions: .change.actions}]}' tfplan.json > plan-summary.json
+      - jq -n --arg source_version "$CODEBUILD_SOURCE_VERSION" --arg commit "$CODEBUILD_RESOLVED_SOURCE_VERSION" --arg branch "${SOURCE_BRANCH:-main}" --arg environment "${DEPLOY_ENV:-dev}" '{source_branch: $branch, source_version: $source_version, commit_id: $commit, environment: $environment}' > build-metadata.json
 
 artifacts:
   base-directory: s3
@@ -81,4 +47,5 @@ artifacts:
     - "plan-summary.json"
     - "build-metadata.json"
   discard-paths: no
+
 
