@@ -1,6 +1,6 @@
 terraform {
   backend "s3" {
-    bucket = "aws-rds-lab-uat-tfstate-379995599860"
+    bucket = "oventiq-tf-pipeline-artifacts-2026 "
     key    = "s3/terraform.tfstate"
     region = "ap-southeast-2"
   }
