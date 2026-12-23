@@ -8,7 +8,7 @@ aws_region = "ap-southeast-2"
 buckets = {
   # Key (backup-src) = logical naam, tfvars me unique hona chahiye
   backup-src = {
-    region        = "ap-southeast-2"
+    region        = "ap-southeast-1"
     name          = "backup-bucket01" # Globally unique naam (small letters, numbers, hyphen)
     unique_suffix = true              # true = naam ke aage random suffix lagega
     force_destroy = false             # true = objects hone par bhi destroy ho jayega
