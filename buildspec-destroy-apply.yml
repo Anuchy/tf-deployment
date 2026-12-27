@@ -1,0 +1,64 @@
+
+version: 0.2
+
+env:
+  variables:
+    TF_VERSION: "1.9.8"
+    TF_WORKING_DIR: "s3"
+
+phases:
+  install:
+    commands:
+      - apt-get update -y
+      - apt-get install -y unzip curl
+      - |
+        ARCH=$(uname -m)
+        if [ "$ARCH" = "x86_64" ]; then
+          TF_ARCH="amd64"
+        elif [ "$ARCH" = "aarch64" ]; then
+          TF_ARCH="arm64"
+        else
+          echo "Unsupported architecture: $ARCH"
+          exit 1
+        fi
+        curl -fsSLo /tmp/terraform.zip \
+          "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
+        unzip -o /tmp/terraform.zip -d /tmp/terraform
+        install /tmp/terraform/terraform /usr/local/bin/terraform
+      - terraform --version
+
+  pre_build:
+    commands:
+      - |
+        set -euo pipefail
+
+        PLAN_SOURCE="${CODEBUILD_SRC_DIR_DestroyPlanOutput:-}"
+
+        if [ -z "$PLAN_SOURCE" ] || [ ! -d "$PLAN_SOURCE" ]; then
+          echo "ERROR: DestroyPlanOutput artifact was not found."
+          exit 1
+        fi
+
+        PLAN_FILE=$(find "$PLAN_SOURCE" -type f -name destroy.tfplan -print -quit)
+
+        if [ -z "$PLAN_FILE" ]; then
+          echo "ERROR: Saved destroy plan was not found."
+          exit 1
+        fi
+
+        mkdir -p "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+        cp "$PLAN_FILE" "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}/destroy.tfplan"
+
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+
+        echo "Initializing Terraform backend..."
+        terraform init -input=false
+
+        echo "Applying the approved destroy plan..."
+        terraform apply -input=false -auto-approve destroy.tfplan
+
+        echo "Targeted destruction completed successfully."
