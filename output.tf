@@ -49,51 +49,51 @@ output "replication_configuration_ids" {
 
 
 ############################################################################
-# EC2 OUTPUTS
+#  OUTPUTS
 ############################################################################
 
 output "instance_ids" {
-  description = "EC2 instance IDs"
-  value       = module.EC2.instance_ids
+  description = "ec2 instance IDs"
+  value       = module.ec2.instance_ids
 }
 
 output "instance_public_ips" {
-  description = "EC2 public IP addresses"
-  value       = module.EC2.instance_public_ips
+  description = "ec2 public IP addresses"
+  value       = module.ec2.instance_public_ips
 }
 
 output "instance_eips" {
   description = "Elastic IP addresses"
-  value       = module.EC2.instance_eips
+  value       = module.ec2.instance_eips
 }
 
 output "instance_private_ips" {
-  description = "EC2 private IP addresses"
-  value       = module.EC2.instance_private_ips
+  description = "ec2 private IP addresses"
+  value       = module.ec2.instance_private_ips
 }
 
 output "instance_regions" {
-  description = "Region of each EC2 instance"
-  value       = module.EC2.instance_regions
+  description = "Region of each ec2 instance"
+  value       = module.ec2.instance_regions
 }
 
 output "iam_role_names" {
-  description = "IAM role names created for EC2"
-  value       = module.EC2.iam_role_names
+  description = "IAM role names created for ec2"
+  value       = module.ec2.iam_role_names
 }
 
 output "windows_password" {
   description = "Windows Administrator passwords"
-  value       = module.EC2.windows_password
+  value       = module.ec2.windows_password
   sensitive   = true
 }
 
 output "data_volume_ids" {
   description = "EBS data volume IDs"
-  value       = module.EC2.data_volume_ids
+  value       = module.ec2.data_volume_ids
 }
 
 output "instance_network" {
-  description = "VPC and subnet details for each EC2 instance"
-  value       = module.EC2.instance_network
+  description = "VPC and subnet details for each ec2 instance"
+  value       = module.ec2.instance_network
 }
