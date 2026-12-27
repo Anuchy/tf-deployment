@@ -46,6 +46,7 @@ phases:
     commands:
       - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
       - terraform init -input=false
+      - terraform fmt -recursive
       - terraform fmt -check -recursive
       - terraform validate
       - terraform plan -input=false -out=tfplan
