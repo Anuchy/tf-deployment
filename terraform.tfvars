@@ -245,76 +245,8 @@ ec2_instances = {
   # 3. WINDOWS DOMAIN CONTROLLER
   # ----------------------------------------------------------
 
-  sbi-syd-dc-win-01 = {
-    region              = ""
-    key_name            = ""
-    ami_id              = "ami-08bcd569e6d601429"
-    instance_type       = "t3.micro"
-    os_type             = "windows"
-    vpc_id              = ""
-    subnet              = "pvt-sub-1"
-    security_groups     = ["sbi-sg-windows"]
-    userdata_file       = ""
-    deletion_protection = false
-    enable_eip          = false
-    ebs_encryption      = false
-    root_volume_size    = null
-    root_volume_type    = null
-    data_volumes        = []
 
-    tags = {
-      Name          = "sbi-syd-dc-win-01"
-      name          = "sbi-syd-discover-01"
-      project       = "sbi-migration"
-      business_unit = "IT Infrastructure"
-      environment   = "lab"
-      owner         = "dibyas"
-      application   = "Domain Controller"
-      description   = "Windows domain controller"
-    }
-  }
 
   # ----------------------------------------------------------
   # 4. WINDOWS TREASURY SERVER
   # ----------------------------------------------------------
-
-  sbi-syd-trs-win-02 = {
-    region              = ""
-    key_name            = ""
-    ami_id              = "ami-08bcd569e6d601429"
-    instance_type       = "t3.micro"
-    os_type             = "windows"
-    vpc_id              = ""
-    subnet              = "pvt-sub-1"
-    security_groups     = ["sbi-sg-windows"]
-    userdata_file       = "windows-volumes.ps1"
-    deletion_protection = false
-    enable_eip          = false
-    ebs_encryption      = true
-    root_volume_size    = 40
-    root_volume_type    = null
-
-    data_volumes = [
-      {
-        size   = 50
-        device = "xvdg"
-      },
-      {
-        size       = 60
-        device     = "xvdh"
-        throughput = 250
-      }
-    ]
-
-    tags = {
-      Name          = "sbi-syd-trs-win-02"
-      name          = "sbi-syd-discover-01"
-      project       = "sbi-migration"
-      business_unit = "IT Infrastructure"
-      environment   = "lab"
-      owner         = "dibyas"
-      application   = "Treasury"
-      description   = "Windows treasury server"
-    }
-  }
-}
