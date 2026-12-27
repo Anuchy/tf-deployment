@@ -189,6 +189,7 @@ ec2_instances = {
 
     tags = {
       Name          = "sbi-syd-discover-01"
+      name          = "sbi-syd-discover-01"
       project       = "sbi-migration"
       business_unit = "IT Infrastructure"
       environment   = "lab"
@@ -231,6 +232,7 @@ ec2_instances = {
 
     tags = {
       Name          = "sbi-syd-app-lnx-01"
+      name          = "sbi-syd-discover-01
       project       = "sbi-migration"
       business_unit = "IT Infrastructure"
       environment   = "lab"
@@ -263,6 +265,7 @@ ec2_instances = {
 
     tags = {
       Name          = "sbi-syd-dc-win-01"
+      name          = "sbi-syd-discover-01"
       project       = "sbi-migration"
       business_unit = "IT Infrastructure"
       environment   = "lab"
@@ -306,6 +309,7 @@ ec2_instances = {
 
     tags = {
       Name          = "sbi-syd-trs-win-02"
+      name          = "sbi-syd-discover-01"
       project       = "sbi-migration"
       business_unit = "IT Infrastructure"
       environment   = "lab"
