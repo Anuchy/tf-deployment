@@ -1,3 +1,4 @@
+```yaml
 version: 0.2
 
 env:
@@ -58,6 +59,7 @@ phases:
         cp -a "$PLAN_SOURCE/." "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}/"
 
         echo "Approved Terraform plan copied successfully."
+
       - echo "Checking AWS identity..."
       - aws sts get-caller-identity
       - echo "Deployment region is ${AWS_REGION}"
@@ -71,8 +73,4 @@ phases:
       - terraform init -input=false
       - echo "Applying the approved Terraform plan..."
       - terraform apply -input=false tfplan
-      - echo "Terraform deployment completed successfully."
-      - echo "Applying the approved Terraform plan..."
-      - terraform apply -input=false -auto-approve tfplan
-
       - echo "Terraform deployment completed successfully."
