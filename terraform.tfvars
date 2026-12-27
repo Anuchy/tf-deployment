@@ -231,7 +231,7 @@ ec2_instances = {
 
     tags = {
       Name          = "sbi-syd-app-lnx-01"
-      name          = "sbi-syd-discover-01
+      name          = "sbi-syd-discover-01"
       project       = "sbi-migration"
       business_unit = "IT Infrastructure"
       environment   = "lab"
