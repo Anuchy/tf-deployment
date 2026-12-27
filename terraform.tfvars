@@ -1,8 +1,10 @@
+
 # ============================================================
 # GLOBAL AWS CONFIGURATION
 # ============================================================
 
 aws_region = "ap-southeast-1"
+
 
 # ============================================================
 # S3 BUCKET CONFIGURATION
@@ -97,6 +99,7 @@ buckets = {
           effect    = "Allow"
           actions   = ["s3:GetObject"]
           resources = ["__BUCKET_ARN__/*"]
+
           principals = {
             type        = "*"
             identifiers = ["*"]
@@ -112,26 +115,26 @@ buckets = {
     }
 
     website = {
-      enabled       = false
+      enabled        = false
       index_document = "index.html"
       error_document = "error.html"
     }
 
     replication = {
-      enabled           = false
+      enabled            = false
       destination_bucket = ""
-      storage_class     = "STANDARD"
+      storage_class      = "STANDARD"
     }
 
     tags = {
-      Name         = "backup-bucket01"
-      name         = "backup-bucket01"
-      project      = "s3-management"
+      Name          = "backup-bucket01"
+      name          = "backup-bucket01"
+      project       = "s3-management"
       business_unit = "IT Infrastructure"
-      environment  = "production"
-      owner        = "devops-team"
-      application  = "backup"
-      description  = "Backup source bucket"
+      environment   = "production"
+      owner          = "devops-team"
+      application    = "backup"
+      description    = "Backup source bucket"
     }
 
     extra_tags = {
@@ -146,7 +149,7 @@ buckets = {
 # EC2 GLOBAL CONFIGURATION
 # ============================================================
 
-default_region      = "ap-southeast-2"
+default_region      = "ap-southeast-1"
 default_volume_type = "gp3"
 
 
@@ -178,16 +181,15 @@ ec2_instances = {
     data_volumes        = []
 
     tags = {
-      Name         = "sbi-syd-discover-01"
-      project      = "sbi-migration"
+      Name          = "sbi-syd-discover-01"
+      project       = "sbi-migration"
       business_unit = "IT Infrastructure"
-      environment  = "lab"
-      owner        = "dibyas"
-      application  = "Discovery"
-      description  = "Migration discovery server"
+      environment   = "lab"
+      owner         = "dibyas"
+      application   = "Discovery"
+      description   = "Migration discovery server"
     }
   }
-
 
   # ----------------------------------------------------------
   # 2. LINUX APPLICATION SERVER
@@ -221,16 +223,15 @@ ec2_instances = {
     ]
 
     tags = {
-      Name         = "sbi-syd-app-lnx-01"
-      project      = "sbi-migration"
+      Name          = "sbi-syd-app-lnx-01"
+      project       = "sbi-migration"
       business_unit = "IT Infrastructure"
-      environment  = "lab"
-      owner        = "dibyas"
-      application  = "Application"
-      description  = "Linux application server"
+      environment   = "lab"
+      owner         = "dibyas"
+      application   = "Application"
+      description   = "Linux application server"
     }
   }
-
 
   # ----------------------------------------------------------
   # 3. WINDOWS DOMAIN CONTROLLER
@@ -254,16 +255,15 @@ ec2_instances = {
     data_volumes        = []
 
     tags = {
-      Name         = "sbi-syd-dc-win-01"
-      project      = "sbi-migration"
+      Name          = "sbi-syd-dc-win-01"
+      project       = "sbi-migration"
       business_unit = "IT Infrastructure"
-      environment  = "lab"
-      owner        = "dibyas"
-      application  = "Domain Controller"
-      description  = "Windows domain controller"
+      environment   = "lab"
+      owner         = "dibyas"
+      application   = "Domain Controller"
+      description   = "Windows domain controller"
     }
   }
-
 
   # ----------------------------------------------------------
   # 4. WINDOWS TREASURY SERVER
@@ -298,14 +298,13 @@ ec2_instances = {
     ]
 
     tags = {
-      Name         = "sbi-syd-trs-win-02"
-      project      = "sbi-migration"
+      Name          = "sbi-syd-trs-win-02"
+      project       = "sbi-migration"
       business_unit = "IT Infrastructure"
-      environment  = "lab"
-      owner        = "dibyas"
-      application  = "Treasury"
-      description  = "Windows treasury server"
+      environment   = "lab"
+      owner         = "dibyas"
+      application   = "Treasury"
+      description   = "Windows treasury server"
     }
   }
-
 }
