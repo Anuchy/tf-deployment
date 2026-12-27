@@ -54,46 +54,46 @@ output "replication_configuration_ids" {
 
 output "instance_ids" {
   description = "ec2 instance IDs"
-  value       = module.ec2.instance_ids
+  value       = module.ec2_instances.instance_ids
 }
 
 output "instance_public_ips" {
   description = "ec2 public IP addresses"
-  value       = module.ec2.instance_public_ips
+  value       = module.ec2_instances.instance_public_ips
 }
 
 output "instance_eips" {
   description = "Elastic IP addresses"
-  value       = module.ec2.instance_eips
+  value       = module.ec2_instances.instance_eips
 }
 
 output "instance_private_ips" {
   description = "ec2 private IP addresses"
-  value       = module.ec2.instance_private_ips
+  value       = module.ec2_instances.instance_private_ips
 }
 
 output "instance_regions" {
   description = "Region of each ec2 instance"
-  value       = module.ec2.instance_regions
+  value       = module.ec2_instances.instance_regions
 }
 
 output "iam_role_names" {
   description = "IAM role names created for ec2"
-  value       = module.ec2.iam_role_names
+  value       = module.ec2_instances.iam_role_names
 }
 
 output "windows_password" {
   description = "Windows Administrator passwords"
-  value       = module.ec2.windows_password
+  value       = module.ec2_instances.windows_password
   sensitive   = true
 }
 
 output "data_volume_ids" {
   description = "EBS data volume IDs"
-  value       = module.ec2.data_volume_ids
+  value       = module.ec2_instances.data_volume_ids
 }
 
 output "instance_network" {
   description = "VPC and subnet details for each ec2 instance"
-  value       = module.ec2.instance_network
+  value       = module.ec2_instances.instance_network
 }
