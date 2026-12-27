@@ -3,7 +3,7 @@ version: 0.2
 env:
   variables:
     TF_VERSION: "1.17.3"
-    TF_WORKING_DIR: "s3"
+    TF_WORKING_DIR: "."
     AWS_REGION: "ap-southeast-1"
 
 phases:
@@ -58,7 +58,7 @@ phases:
           '{source_branch: $branch, commit_id: $commit}' > build-metadata.json
 
 artifacts:
-  base-directory: s3
+  base-directory: .
   files:
     - tfplan
     - tfplan.json
