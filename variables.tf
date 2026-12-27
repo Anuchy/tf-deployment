@@ -502,25 +502,4 @@ variable "default_volume_type" {
 # EC2 NETWORK RESOLUTION
 # ============================================================
 
-variable "network" {
-  description = "Resolved network details for each EC2 instance"
-
-  type = map(object({
-    vpc_id             = string
-    subnet_id          = string
-    security_group_ids = list(string)
-    error              = string
-  }))
-
-  validation {
-    condition = alltrue(flatten([
-      for n in var.network : [
-        for id in n.security_group_ids :
-        can(regex("^sg-[a-f0-9]+$", id))
-      ]
-    ]))
-
-    error_message = "Each security group ID must be valid."
-  }
-}
 
