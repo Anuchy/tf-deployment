@@ -240,6 +240,7 @@ ec2_instances = {
       description   = "Linux application server"
     }
   }
+  }
 
   # ----------------------------------------------------------
   # 3. WINDOWS DOMAIN CONTROLLER
