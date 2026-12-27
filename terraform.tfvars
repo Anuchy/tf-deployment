@@ -13,14 +13,11 @@ aws_region = "ap-southeast-1"
 buckets = {
   backup-src = {
     region        = "ap-southeast-1"
-    bucket_name   = "backup-bucket01"
+    name          = "backup-bucket01"
     unique_suffix = true
     force_destroy = false
     acl           = ""
-
-    versioning = {
-      enabled = false
-    }
+    versioning    = false
 
     public_access = {
       block_acls       = true
@@ -39,32 +36,34 @@ buckets = {
 
       rules = [
         {
-          id      = "bucket-wide"
-          enabled = true
-          prefix  = ""
-
-          transitions = [
-            {
-              days          = 30
-              storage_class = "STANDARD_IA"
-            }
-          ]
-
-          expiration_days         = 365
-          noncurrent_expiration   = 60
-          abort_incomplete_upload = 7
+          id                     = "bucket-wide"
+          enabled                = true
+          prefix                 = ""
+          transition_days        = 30
+          storage_class          = "STANDARD_IA"
+          expire_days            = 365
+          noncurrent_expire_days = 60
+          abort_multipart_days   = 7
         },
         {
-          id              = "logs-expiration"
-          enabled         = true
-          prefix          = "logs/"
-          expiration_days = 90
+          id                     = "logs-expiration"
+          enabled                = true
+          prefix                 = "logs/"
+          transition_days        = 0
+          storage_class          = ""
+          expire_days            = 90
+          noncurrent_expire_days = 0
+          abort_multipart_days   = 7
         },
         {
-          id              = "temp-expiration"
-          enabled         = true
-          prefix          = "temp/"
-          expiration_days = 30
+          id                     = "temp-expiration"
+          enabled                = true
+          prefix                 = "temp/"
+          transition_days        = 0
+          storage_class          = ""
+          expire_days            = 30
+          noncurrent_expire_days = 0
+          abort_multipart_days   = 7
         }
       ]
     }
@@ -74,56 +73,55 @@ buckets = {
 
       rules = [
         {
-          allowed_headers = ["*"]
-          allowed_methods = ["GET", "PUT", "POST"]
-          allowed_origins = ["*"]
-          expose_headers  = ["ETag"]
-          max_age_seconds = 3000
+          methods = ["GET", "PUT", "POST"]
+          origins = ["*"]
+          headers = ["*"]
+          expose  = ["ETag"]
+          max_age = 3000
         },
         {
-          allowed_headers = ["*"]
-          allowed_methods = ["GET", "HEAD"]
-          allowed_origins = ["*"]
-          expose_headers  = []
-          max_age_seconds = 3000
+          methods = ["GET", "HEAD"]
+          origins = ["*"]
+          headers = ["*"]
+          expose  = []
+          max_age = 3000
         }
       ]
     }
 
-    bucket_policy = {
-      enabled = true
-
-      statements = [
+    policy = <<-EOT
+    {
+      "Version": "2012-10-17",
+      "Statement": [
         {
-          sid       = "PublicReadGetObject"
-          effect    = "Allow"
-          actions   = ["s3:GetObject"]
-          resources = ["__BUCKET_ARN__/*"]
-
-          principals = {
-            type        = "*"
-            identifiers = ["*"]
-          }
+          "Sid": "PublicReadGetObject",
+          "Effect": "Allow",
+          "Principal": "*",
+          "Action": "s3:GetObject",
+          "Resource": "__BUCKET_ARN__/*"
         }
       ]
     }
+    EOT
 
     logging = {
-      enabled       = false
-      target_bucket = "access-logs"
-      target_prefix = "app-assets/"
+      enabled = false
+      target  = "access-logs"
+      prefix  = "app-assets/"
     }
 
     website = {
-      enabled        = false
-      index_document = "index.html"
-      error_document = "error.html"
+      enabled = false
+      index   = "index.html"
+      error   = "error.html"
     }
 
     replication = {
-      enabled            = false
-      destination_bucket = ""
-      storage_class      = "STANDARD"
+      enabled         = false
+      dest_key        = ""
+      dest_arn        = ""
+      dest_account_id = ""
+      storage_class   = "STANDARD"
     }
 
     tags = {
@@ -132,9 +130,9 @@ buckets = {
       project       = "s3-management"
       business_unit = "IT Infrastructure"
       environment   = "production"
-      owner          = "devops-team"
-      application    = "backup"
-      description    = "Backup source bucket"
+      owner         = "devops-team"
+      application   = "backup"
+      description   = "Backup source bucket"
     }
 
     extra_tags = {
@@ -143,6 +141,15 @@ buckets = {
     }
   }
 }
+
+
+# ============================================================
+# EC2 GLOBAL CONFIGURATION
+# ============================================================
+
+default_region      = "ap-southeast-1"
+default_volume_type = "gp3"
+
 
 
 # ============================================================
