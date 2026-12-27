@@ -39,6 +39,7 @@ variable "buckets" {
 
     lifecycle = optional(object({
       enabled = optional(bool, false)
+
       rules = optional(list(object({
         id                     = string
         enabled                = optional(bool, true)
@@ -53,6 +54,7 @@ variable "buckets" {
 
     cors = optional(object({
       enabled = optional(bool, false)
+
       rules = optional(list(object({
         methods = list(string)
         origins = list(string)
@@ -98,13 +100,22 @@ variable "buckets" {
     extra_tags = optional(map(string), {})
   }))
 
+  # ----------------------------------------------------------
+  # S3 REGION VALIDATION
+  # ----------------------------------------------------------
+
   validation {
     condition = alltrue([
       for k, v in var.buckets :
       can(regex("^[a-z]{2}(-[a-z]+)+-[0-9]$", v.region))
     ])
+
     error_message = "region must be a valid AWS region such as ap-southeast-2."
   }
+
+  # ----------------------------------------------------------
+  # BUCKET NAME VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
@@ -113,74 +124,140 @@ variable "buckets" {
       length(v.name) + (v.unique_suffix ? 9 : 0) >= 3 &&
       length(v.name) + (v.unique_suffix ? 9 : 0) <= 63
     ])
+
     error_message = "Invalid bucket name or total length."
   }
+
+  # ----------------------------------------------------------
+  # ACL VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.buckets :
-      contains(["", "private", "public-read", "public-read-write", "authenticated-read", "log-delivery-write"], v.acl)
+      contains(
+        [
+          "",
+          "private",
+          "public-read",
+          "public-read-write",
+          "authenticated-read",
+          "log-delivery-write"
+        ],
+        v.acl
+      )
     ])
+
     error_message = "Invalid S3 ACL."
   }
+
+  # ----------------------------------------------------------
+  # ENCRYPTION VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.buckets :
       contains(["SSE-S3", "SSE-KMS"], v.encryption.type)
     ])
+
     error_message = "encryption.type must be SSE-S3 or SSE-KMS."
   }
+
+  # ----------------------------------------------------------
+  # LIFECYCLE STORAGE CLASS VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue(flatten([
       for k, v in var.buckets : [
         for r in v.lifecycle.rules :
-        contains(["", "STANDARD_IA", "ONEZONE_IA", "INTELLIGENT_TIERING", "GLACIER_IR", "GLACIER", "DEEP_ARCHIVE"], r.storage_class)
+        contains(
+          [
+            "",
+            "STANDARD_IA",
+            "ONEZONE_IA",
+            "INTELLIGENT_TIERING",
+            "GLACIER_IR",
+            "GLACIER",
+            "DEEP_ARCHIVE"
+          ],
+          r.storage_class
+        )
       ]
     ]))
+
     error_message = "Invalid lifecycle storage class."
   }
+
+  # ----------------------------------------------------------
+  # LIFECYCLE VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.buckets :
       !v.lifecycle.enabled || length(v.lifecycle.rules) > 0
     ])
+
     error_message = "lifecycle.enabled = true requires at least one lifecycle rule."
   }
+
+  # ----------------------------------------------------------
+  # CORS VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.buckets :
       !v.cors.enabled || length(v.cors.rules) > 0
     ])
+
     error_message = "cors.enabled = true requires at least one CORS rule."
   }
+
+  # ----------------------------------------------------------
+  # BUCKET POLICY VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.buckets :
       v.policy == "" || can(jsondecode(v.policy))
     ])
+
     error_message = "policy must be empty or valid JSON."
   }
+
+  # ----------------------------------------------------------
+  # LOGGING VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.buckets :
       !v.logging.enabled || v.logging.target != ""
     ])
+
     error_message = "logging.enabled = true requires logging.target."
   }
+
+  # ----------------------------------------------------------
+  # WEBSITE VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.buckets :
       !v.website.enabled || v.website.index != ""
     ])
+
     error_message = "website.enabled = true requires website.index."
   }
+
+  # ----------------------------------------------------------
+  # REPLICATION ACCOUNT VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
@@ -188,29 +265,55 @@ variable "buckets" {
       v.replication.dest_account_id == "" ||
       can(regex("^[0-9]{12}$", v.replication.dest_account_id))
     ])
+
     error_message = "replication.dest_account_id must be empty or exactly 12 digits."
   }
+
+  # ----------------------------------------------------------
+  # REPLICATION STORAGE CLASS VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.buckets :
-      contains(["STANDARD", "STANDARD_IA", "ONEZONE_IA", "INTELLIGENT_TIERING", "GLACIER_IR", "GLACIER", "DEEP_ARCHIVE"], v.replication.storage_class)
+      contains(
+        [
+          "STANDARD",
+          "STANDARD_IA",
+          "ONEZONE_IA",
+          "INTELLIGENT_TIERING",
+          "GLACIER_IR",
+          "GLACIER",
+          "DEEP_ARCHIVE"
+        ],
+        v.replication.storage_class
+      )
     ])
+
     error_message = "Invalid replication storage class."
   }
+
+  # ----------------------------------------------------------
+  # REPLICATION CONFIGURATION VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.buckets :
       !v.replication.enabled || (
         v.versioning &&
-        (v.replication.dest_key != "" ?
-          (v.replication.dest_arn == "" &&
-           v.replication.dest_key != k &&
-           try(var.buckets[v.replication.dest_key].versioning, false)) :
-          v.replication.dest_arn != "")
+        (
+          v.replication.dest_key != "" ?
+          (
+            v.replication.dest_arn == "" &&
+            v.replication.dest_key != k &&
+            try(var.buckets[v.replication.dest_key].versioning, false)
+          ) :
+          v.replication.dest_arn != ""
+        )
       )
     ])
+
     error_message = "Replication requires versioning and exactly one valid destination."
   }
 }
@@ -272,13 +375,22 @@ variable "ec2_instances" {
     })
   }))
 
+  # ----------------------------------------------------------
+  # SUBNET VALIDATION
+  # ----------------------------------------------------------
+
   validation {
     condition = alltrue([
       for k, v in var.ec2_instances :
       trimspace(v.subnet) != ""
     ])
+
     error_message = "subnet cannot be empty."
   }
+
+  # ----------------------------------------------------------
+  # VPC ID VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
@@ -286,33 +398,54 @@ variable "ec2_instances" {
       trimspace(v.vpc_id) == "" ||
       can(regex("^vpc-[a-f0-9]+$", trimspace(v.vpc_id)))
     ])
+
     error_message = "vpc_id must be empty or a valid VPC ID."
   }
+
+  # ----------------------------------------------------------
+  # OS TYPE VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.ec2_instances :
       contains(["linux", "windows"], v.os_type)
     ])
+
     error_message = "os_type must be linux or windows."
   }
+
+  # ----------------------------------------------------------
+  # AMI ID VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.ec2_instances :
       can(regex("^ami-[a-f0-9]+$", v.ami_id))
     ])
+
     error_message = "ami_id must be a valid AMI ID."
   }
+
+  # ----------------------------------------------------------
+  # INSTANCE REGION VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
       for k, v in var.ec2_instances :
-      v.region == null || v.region == "" ||
+      v.region == null ||
+      v.region == "" ||
       can(regex("^[a-z]{2}(-[a-z]+)+-[0-9]$", v.region))
     ])
+
     error_message = "Instance region must be blank or a valid AWS region."
   }
+
+  # ----------------------------------------------------------
+  # DATA VOLUME DEVICE VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue(flatten([
@@ -324,8 +457,13 @@ variable "ec2_instances" {
         )) if d.device != null && d.device != ""
       ]
     ]))
+
     error_message = "device: Linux xvdb-xvdp, Windows xvdf-xvdp."
   }
+
+  # ----------------------------------------------------------
+  # DUPLICATE DEVICE VALIDATION
+  # ----------------------------------------------------------
 
   validation {
     condition = alltrue([
@@ -334,9 +472,16 @@ variable "ec2_instances" {
         for i, d in (v.data_volumes == null ? [] : v.data_volumes) :
         d.device != null && d.device != "" ?
         d.device :
-        "xvd${substr(v.os_type == "windows" ? "fghijklmnop" : "bcdefghijklmnop", i, 1)}"
+        "xvd${substr(
+          v.os_type == "windows" ?
+          "fghijklmnop" :
+          "bcdefghijklmnop",
+          i,
+          1
+        )}"
       ])) == length(v.data_volumes == null ? [] : v.data_volumes)
     ])
+
     error_message = "Duplicate device names are not allowed within an instance."
   }
 }
@@ -374,6 +519,8 @@ variable "network" {
         can(regex("^sg-[a-f0-9]+$", id))
       ]
     ]))
+
     error_message = "Each security group ID must be valid."
   }
 }
+
