@@ -1,0 +1,85 @@
+
+version: 0.2
+
+env:
+  variables:
+    TF_VERSION: "1.9.8"
+    TF_WORKING_DIR: "s3"
+
+phases:
+  install:
+    commands:
+      - apt-get update -y
+      - apt-get install -y unzip curl
+      - |
+        ARCH=$(uname -m)
+        if [ "$ARCH" = "x86_64" ]; then
+          TF_ARCH="amd64"
+        elif [ "$ARCH" = "aarch64" ]; then
+          TF_ARCH="arm64"
+        else
+          echo "Unsupported architecture: $ARCH"
+          exit 1
+        fi
+        curl -fsSLo /tmp/terraform.zip \
+          "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
+        unzip -o /tmp/terraform.zip -d /tmp/terraform
+        install /tmp/terraform/terraform /usr/local/bin/terraform
+      - terraform --version
+
+  pre_build:
+    commands:
+      - cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+      - echo "Initializing Terraform..."
+      - terraform init -input=false
+
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        cd "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}"
+
+        TARGET_FILE="destroy-targets.txt"
+
+        if [ ! -f "$TARGET_FILE" ]; then
+          echo "ERROR: destroy-targets.txt is missing."
+          exit 1
+        fi
+
+        TARGET_ARGS=()
+
+        while IFS= read -r target || [ -n "$target" ]; do
+          target=$(echo "$target" | xargs)
+
+          # Ignore blank lines and comments
+          [ -z "$target" ] && continue
+          [[ "$target" == \#* ]] && continue
+
+          TARGET_ARGS+=("-target=${target}")
+          echo "Selected resource: ${target}"
+        done < "$TARGET_FILE"
+
+        if [ ${#TARGET_ARGS[@]} -eq 0 ]; then
+          echo "ERROR: No Terraform resource addresses selected."
+          exit 1
+        fi
+
+        echo "Generating targeted destroy plan..."
+        terraform plan \
+          -destroy \
+          -input=false \
+          "${TARGET_ARGS[@]}" \
+          -out=destroy.tfplan
+
+        echo "Generating readable destroy plan..."
+        terraform show -no-color destroy.tfplan > destroy-plan.txt
+
+        echo "Destroy plan generated successfully."
+
+artifacts:
+  base-directory: s3
+  files:
+    - destroy.tfplan
+    - destroy-plan.txt
+    - destroy-targets.txt
+  discard-paths: no
