@@ -146,7 +146,7 @@ data "aws_security_group" "sg" {
 ############################################################################
 
 module "ec2_key" {
-  source = "git::https://github.com/Anuchy/tf-modules.git//modules/EC2/KEY?ref=main"
+  source = "git::https://github.com/Anuchy/tf-modules.git//modules/ec2/key?ref=main"
 
   ec2_keys = local.key_pairs
 }
@@ -156,7 +156,7 @@ module "ec2_key" {
 ############################################################################
 
 module "ec2_instances" {
-  source = "git::https://github.com/Anuchy/tf-modules.git//modules/EC2/INSTANCE?ref=main"
+  source = "git::https://github.com/Anuchy/tf-modules.git//modules/ec2/instance?ref=main"
 
   default_region      = var.default_region
   ec2_instances       = var.ec2_instances
