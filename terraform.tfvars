@@ -156,8 +156,7 @@ default_volume_type = "gp3"
 # EC2 GLOBAL CONFIGURATION
 # ============================================================
 
-default_region      = "ap-southeast-1"
-default_volume_type = "gp3"
+
 
 
 # ============================================================
