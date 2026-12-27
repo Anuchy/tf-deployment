@@ -41,6 +41,10 @@ phases:
       - echo "Source version ${CODEBUILD_SOURCE_VERSION}"
       - echo "Commit ${CODEBUILD_RESOLVED_SOURCE_VERSION}"
       - aws sts get-caller-identity
+      - echo "=== Checking effective S3 module source ==="
+      - grep -Rni "modules/S3" --include="*.tf" "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}" || true
+      - echo "=== Checking all S3 module references ==="
+      - grep -Rni "S3_BUCKET\|S3_Bucket" --include="*.tf" "${CODEBUILD_SRC_DIR}/${TF_WORKING_DIR}" || true
 
   build:
     commands:
