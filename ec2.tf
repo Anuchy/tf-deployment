@@ -166,3 +166,4 @@ module "ec2_instances" {
 
   depends_on = [module.ec2_key]
 }
+
